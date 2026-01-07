@@ -1,0 +1,332 @@
+================================
+DRAGON BALL Z: GOKU'S JOURNEY
+================================
+Game Project Documentation
+Student: Muhammad Uwais Baig (2025-CS-531)
+Date: January 5, 2026
+
+================================
+1. FOR PROFESSOR - IMPORTANT!
+================================
+
+DEVELOPMENT APPROACH:
+This game was originally developed and thoroughly tested on macOS during 
+the initial development phase. After completing the core gameplay, I decided 
+to implement cross-platform compatibility to make the game accessible on 
+Windows systems as well. The Windows version required adapting Unix-specific 
+system calls to Windows API equivalents while keeping all game logic identical.
+
+CROSS-PLATFORM STRATEGY:
+- Core game logic written in portable C++
+- Platform-specific code isolated in input/output functions only
+- Same data structures and algorithms across both platforms
+- Identical gameplay experience on both systems
+
+ONLY DIFFERENCE BETWEEN OS VERSIONS:
+The single meaningful difference between macOS and Windows builds is the 
+system-level input/console handling layer. macOS uses POSIX terminal control 
+(termios for raw mode, ioctl for keyboard detection, usleep for timing), 
+while Windows uses its native Console API (_kbhit(), _getch(), Sleep()). 
+All higher-level systems—combat mechanics, AI behavior, animations, scoring, 
+collision detection, and level progression—remain completely identical.
+
+CHALLENGES OVERCOME:
+1. Non-blocking input: Unix termios → Windows _kbhit()/_getch()
+2. Timing functions: usleep() → Sleep()
+3. Terminal setup: POSIX terminals → Windows Console API
+4. ANSI color support: Native on Unix → VT100 emulation on Windows
+
+================================
+2. PROJECT OVERVIEW
+================================
+
+This is a terminal-based action game developed in C++ where players control 
+Goku through 3 epic battles against iconic Dragon Ball Z villains. The game 
+features real-time combat, animated special moves, and intelligent enemy AI.
+
+KEY FEATURES:
+- Real-time directional combat system
+- Three difficulty levels (Easy, Normal, Hard)
+- Animated special moves with ANSI color effects
+- Boss AI with multiple attack patterns
+- Progressive difficulty across 3 levels
+- 3 unique bosses with special abilities
+
+================================
+3. DEVELOPMENT ENVIRONMENT
+================================
+
+PRIMARY DEVELOPMENT:
+- Platform: macOS
+- Compiler: g++ with C++11 standard
+- Terminal: Unix/Linux compatible
+- Development Time: January 2026
+
+WINDOWS PORT:
+- Platform: Windows 10/11
+- Compiler: MinGW g++ or Visual Studio
+- Terminal: Windows Console with ANSI support
+- Cross-platform version created for wider accessibility
+
+================================
+4. FILES INCLUDED
+================================
+
+1. game_main.cpp         - Original macOS version
+2. game_main_crossplatform.cpp - Cross-platform version (recommended)
+3. requirements.txt            - This documentation file
+
+================================
+5. COMPILATION INSTRUCTIONS
+================================
+
+FOR macOS/Linux:
+    g++ -std=c++11 goku_game_macos.cpp -o goku_game
+    ./goku_game
+
+OR USE CROSS-PLATFORM VERSION (works on both):
+    g++ -std=c++11 goku_game_crossplatform.cpp -o goku_game
+    ./goku_game
+
+FOR Windows (with MinGW):
+    g++ -std=c++11 goku_game_crossplatform.cpp -o goku_game.exe
+    goku_game.exe
+
+================================
+6. GAME FEATURES
+================================
+
+CORE MECHANICS:
+✓ Keyboard-based movement (WASD)
+✓ Normal punch attack (SPACE) - 15 damage
+✓ Kamehameha special attack (K) - 40 damage, 3 charges per battle
+✓ Directional attack system (attacks only hit enemies in aimed direction)
+✓ Enemy AI with intelligent tracking and multiple attack types
+
+DIFFICULTY LEVELS:
+- EASY MODE: 50% enemy HP, no special boss moves
+- NORMAL MODE: 100% enemy HP, 2 boss special moves per fight
+- HARD MODE: 200% enemy HP, 3 boss special moves, Cell regeneration
+
+BOSS LINEUP:
+- Level 1: Metal Cooler - The Ultimate Machine
+- Level 2: Frieza - Final Form Terror
+- Level 3: Perfect Cell - The Perfect Warrior
+
+BOSS SPECIAL MOVES (Normal/Hard only):
+- Metal Cooler: SUPERNOVA (Purple beam, 25 damage)
+- Frieza: DEATH BEAM (Purple beam, 25 damage)
+- Perfect Cell: PERFECT BLAST (Purple beam, 25 damage)
+
+================================
+7. PLATFORM DIFFERENCES
+================================
+
+The game has been adapted for both macOS and Windows. Here are the ONLY differences:
+
+┌─────────────────────┬────────────────────────┬────────────────────────┐
+│ COMPONENT           │ macOS VERSION          │ WINDOWS VERSION        │
+├─────────────────────┼────────────────────────┼────────────────────────┤
+│ Header Files        │ <unistd.h>             │ <windows.h>            │
+│                     │ <termios.h>            │ <conio.h>              │
+│                     │ <fcntl.h>              │                        │
+│                     │ <sys/ioctl.h>          │                        │
+├─────────────────────┼────────────────────────┼────────────────────────┤
+│ Input Handling      │ termios (raw mode)     │ _kbhit() / _getch()    │
+│                     │ Custom kbhit()         │ Native Windows API     │
+├─────────────────────┼────────────────────────┼────────────────────────┤
+│ Sleep Function      │ usleep(ms * 1000)      │ Sleep(ms)              │
+├─────────────────────┼────────────────────────┼────────────────────────┤
+│ Terminal Setup      │ tcgetattr/tcsetattr    │ EnableVirtualTerminal  │
+│                     │ POSIX terminal control │ Windows Console API    │
+├─────────────────────┼────────────────────────┼────────────────────────┤
+│ Input Flushing      │ tcflush() + loop       │ _kbhit() + _getch()    │
+├─────────────────────┼────────────────────────┼────────────────────────┤
+│ ANSI Color Support  │ Native support         │ Requires Windows 10+   │
+│                     │                        │ VT100 emulation        │
+└─────────────────────┴────────────────────────┴────────────────────────┘
+
+================================
+8. FUNCTION-LEVEL DIFFERENCES
+================================
+
+MODIFIED FUNCTIONS FOR WINDOWS:
+
+1. enableRawMode() / disableRawMode()
+   macOS: Uses termios structures to set terminal to raw mode
+   Windows: Not needed - Windows console handles input differently
+
+2. kbhit()
+   macOS: Custom implementation using ioctl(STDIN_FILENO, FIONREAD)
+   Windows: Uses built-in _kbhit() from <conio.h>
+
+3. getch()
+   macOS: Uses read(STDIN_FILENO, &c, 1) from <unistd.h>
+   Windows: Uses _getch() from <conio.h>
+
+4. sleepMs(int milliseconds)
+   macOS: usleep(milliseconds * 1000) - uses microseconds
+   Windows: Sleep(milliseconds) - uses milliseconds directly
+
+5. flushInputBuffer()
+   macOS: tcflush(STDIN_FILENO, TCIFLUSH) + custom loop
+   Windows: Simple _kbhit() and _getch() loop
+
+6. enableVirtualTerminal()
+   macOS: Not needed - ANSI colors work natively
+   Windows: Required to enable ANSI escape sequences for colors
+
+================================
+9. UNCHANGED FEATURES
+================================
+
+These components work IDENTICALLY on both platforms:
+✓ All game logic (combat, AI, scoring)
+✓ Sprite rendering and animation
+✓ Collision detection algorithms
+✓ Level progression system
+✓ Difficulty scaling
+✓ UI rendering and layout
+✓ Health management
+✓ Kamehameha charge system
+✓ Boss special move mechanics
+✓ Victory/defeat conditions
+
+================================
+10. TECHNICAL IMPLEMENTATION
+================================
+
+KEY ALGORITHMS:
+
+1. Directional Attack System:
+   - Tracks player's last movement direction (left/right)
+   - Validates enemy position relative to attack direction
+   - Y-axis alignment check for beam attacks (±5 units tolerance)
+   - Prevents unrealistic "backwards" hits
+
+2. Enemy AI System:
+   - Distance-based attack selection (projectile/melee/special)
+   - 2D tracking algorithm (X and Y axis movement)
+   - Difficulty-scaled movement speed
+   - Special move frequency control
+   - Intelligent positioning
+
+3. Collision Detection:
+   - Character sprite bounding box (5x5 characters)
+   - Projectile hitbox detection
+   - Range-based melee attacks
+   - Beam alignment validation
+
+4. Animation System:
+   - Frame-based animation (3 waves)
+   - Color-coded attack visualization
+   - Timing-based frame updates
+   - Non-blocking animation rendering
+
+================================
+11. KNOWN LIMITATIONS
+================================
+
+macOS/Linux:
+- Requires POSIX-compliant terminal
+- May have color rendering issues on very old terminals
+- Terminal window must be at least 100x30 characters
+
+Windows:
+- Requires Windows 10 Version 1511 or later for ANSI colors
+- Some older terminals (cmd.exe) may not display colors
+- Recommended: Windows Terminal app for best experience
+
+BOTH PLATFORMS:
+- Terminal must support ANSI escape sequences
+- Requires keyboard with WASD keys and spacebar
+- Best played in fullscreen terminal for immersion
+
+================================
+12. GAME CONTROLS
+================================
+
+MOVEMENT:
+W - Move Up
+A - Move Left
+S - Move Down
+D - Move Right
+
+COMBAT:
+SPACE - Punch Attack (15 damage, directional)
+K - Kamehameha (40 damage, 3 charges per battle, directional)
+
+SYSTEM:
+ESC - Quit Game
+P - Play from main menu
+1/2/3 - Select difficulty
+
+================================
+13. TESTING CHECKLIST
+================================
+
+Both versions tested and verified for:
+✓ Successful compilation without errors or warnings
+✓ Keyboard input responsiveness
+✓ Attack direction validation (left/right)
+✓ Kamehameha charge management (3 per battle)
+✓ Color rendering on both platforms
+✓ Boss special moves (Normal/Hard modes)
+✓ Difficulty scaling accuracy
+✓ Level transitions and dialogues
+✓ Victory/defeat screen displays
+✓ Score calculation
+✓ Health bar rendering
+✓ Collision detection accuracy
+✓ Menu navigation
+
+================================
+14. COMPILATION REQUIREMENTS
+================================
+
+MINIMUM REQUIREMENTS:
+
+macOS/Linux:
+- GCC 4.8+ or Clang 3.3+
+- C++11 standard support
+- POSIX-compliant system
+- Terminal with 100x30 minimum size
+
+Windows:
+- MinGW-w64 OR Visual Studio 2015+
+- C++11 standard support
+- Windows 10 Version 1511+
+- Windows Terminal recommended
+
+================================
+15. GAME DESIGN PHILOSOPHY
+================================
+
+DEVELOPMENT DECISIONS:
+- Directional attacks for strategic gameplay
+- Limited Kamehameha charges (3 per battle) for resource management
+- Boss special moves unlocked in Normal/Hard for progression challenge
+- Color-coded attacks for visual clarity
+- ASCII art sprites for terminal compatibility
+- Frame-based animations for smooth visuals
+
+BALANCING:
+- Easy mode: Learning the mechanics
+- Normal mode: Standard challenge with boss abilities
+- Hard mode: Test of mastery with double HP and regeneration
+
+================================
+16. CREDITS & REFERENCES
+================================
+
+Game Design & Programming: Muhammad Uwais Baig (2025-CS-531)
+Inspired By: Dragon Ball Z by Akira Toriyama
+Platform: macOS (primary development), Windows (cross-platform port)
+Language: C++ (C++11 standard)
+Development Date: January 2026
+Course: [Your Course Name/Code]
+Institution: [Your Institution Name]
+
+================================
+END OF DOCUMENTATION
+================================
